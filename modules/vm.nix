@@ -308,6 +308,39 @@ in {
           "${pkgs.runtimeShell} -c '[ -z \"$$MAINPID\" ] || exec /var/lib/microvms/%i/booted/bin/microvm-shutdown'"
         ];
       };
+
+      # Boot a deployed image without cutting a job short (`deploy` starts
+      # this). After a job the next VM boots `current` anyway, so only an
+      # idle VM needs restarting: hold the queue, check again, restart.
+      systemd.services.multimeter-vm-refresh = {
+        description = "Restart the bench VM on the deployed image, if no job runs";
+        path = [ pkgs.curl pkgs.jq pkgs.systemd ];
+        serviceConfig = {
+          Type = "oneshot";
+          LoadCredential = [ "woodpecker-token:${config.sops.secrets."woodpecker/api-token".path}" ];
+        };
+        script = let
+          api = "http://127.0.0.1:${toString cfg.internal.woodpeckerPort}/api/queue";
+        in ''
+          set -euo pipefail
+          token="$(cat "$CREDENTIALS_DIRECTORY/woodpecker-token")"
+          queue() { curl -sf -H "Authorization: Bearer $token" "$@"; }
+          running() { queue ${api}/info | jq -e '.stats.running_count'; }
+
+          if [ "$(running)" -gt 0 ]; then
+            echo "a job is running; the VM after it boots the deployed image"
+            exit 0
+          fi
+          queue -X POST ${api}/pause
+          trap 'queue -X POST ${api}/resume' EXIT
+          if [ "$(running)" -gt 0 ]; then
+            echo "a job started; the VM after it boots the deployed image"
+            exit 0
+          fi
+          systemctl restart microvm@bench.service
+          echo "bench VM restarted on the deployed image"
+        '';
+      };
     })
   ];
 }

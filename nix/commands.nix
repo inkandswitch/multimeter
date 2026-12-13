@@ -79,10 +79,19 @@ let
       "''${build_host[@]}" \
       --sudo
   '';
+
+  # The bench VM keeps its image across deploys (a restart would kill the
+  # running job); boot the new one now if it is idle.
+  refreshVm = ''
+    if ${ssh} "$HOST" systemctl cat multimeter-vm-refresh.service > /dev/null 2>&1; then
+      ${ssh} "$HOST" sudo systemctl start multimeter-vm-refresh.service
+      ${ssh} "$HOST" sudo journalctl -o cat -n 5 -u multimeter-vm-refresh.service | grep -E 'job|restarted' | tail -1
+    fi
+  '';
 in {
-  "deploy"      = cmd "Build (locally by default), activate on the host, update the bootloader" (requireClean + rebuild "switch");
+  "deploy"      = cmd "Build (locally by default), activate on the host, update the bootloader; restart an idle bench VM" (requireClean + rebuild "switch" + refreshVm);
   "deploy:dry"  = cmd "Build and show what activation on the host would change" (rebuild "dry-activate");
-  "deploy:test" = cmd "Build + activate without updating the bootloader (reverts on reboot)" (requireClean + rebuild "test");
+  "deploy:test" = cmd "Build + activate without updating the bootloader (reverts on reboot); restart an idle bench VM" (requireClean + rebuild "test" + refreshVm);
 
   "deploy:rollback" = cmd "Roll back to the previous generation" ''
     ${resolveHost}

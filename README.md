@@ -224,7 +224,7 @@ Manual runs: _Run pipeline_ with the variable `PIPELINE` set to the pipeline's n
 
 - A PR has no comment: `logs:publisher`. "no workflow on agent(s) … candidates" explains a job that couldn't be matched; "will retry" a network or service problem.
 - A step fails before running anything (exit 127): `journalctl -u microvm@bench | grep multimeter-step` has the step shell's reason.
-- The VM is stuck or should pick up a new image now: `sudo systemctl restart microvm@bench` when `job` shows nothing running.
+- A deploy keeps a running job's VM: the VM after the job boots the new image. `deploy` restarts an idle VM right away (`multimeter-vm-refresh`, which holds the queue while it does). Don't restart `microvm@bench` by hand while a job runs: that kills the job. For a stuck VM: `sudo systemctl restart microvm@bench`.
 - Maintenance (GC, store optimisation, fstrim) runs daily in a quiet hour, pausing Woodpecker's queue while it works: `systemctl list-timers multimeter-maintenance`.
 
 ## Measuring noise
