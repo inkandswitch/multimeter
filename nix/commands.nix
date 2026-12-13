@@ -85,7 +85,7 @@ let
   refreshVm = ''
     if ${ssh} "$HOST" systemctl cat multimeter-vm-refresh.service > /dev/null 2>&1; then
       ${ssh} "$HOST" sudo systemctl start multimeter-vm-refresh.service
-      ${ssh} "$HOST" sudo journalctl -o cat -n 5 -u multimeter-vm-refresh.service | grep -E 'job|restarted' | tail -1
+      ${ssh} "$HOST" sudo journalctl -o cat -n 5 -u multimeter-vm-refresh.service | grep -E '^(a job|bench VM)' | tail -1
     fi
   '';
 in {
