@@ -1,0 +1,77 @@
+body { margin: 0 auto; max-width: 1400px; padding: 32px; color: #1f2328; background: #fff; font: 16px/1.5 system-ui, sans-serif; }
+h1, h2 { border-bottom: 1px solid #d1d9e0; padding-bottom: .3em; }
+a { color: #0969da; }
+img { max-width: 100%; height: auto; }
+/* Static reports use direct full-size links instead of the preview dialog. */
+.published-report td img { width: 400px; max-width: none; }
+.published-report a:has(img) { cursor: zoom-in; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 16px 0; }
+th, td { border: 1px solid #d1d9e0; padding: 6px 13px; }
+td:first-child { min-width: 160px; max-width: 260px; }
+td:first-child code { overflow-wrap: anywhere; }
+.mobile-cell-label { display: none; }
+.table-cell-value { min-width: 0; }
+tr:nth-child(even) { background: #f6f8fa; }
+pre { overflow: auto; padding: 16px; background: #f6f8fa; }
+code { font-size: 85%; background: #eff1f3; padding: .2em .4em; border-radius: 4px; }
+summary { cursor: pointer; }
+details { margin: 16px 0; }
+.graph-thumbnail { display: block; width: 320px; max-width: 100%; border: 1px solid #d1d9e0; border-radius: 6px; }
+td .graph-thumbnail { max-width: none; }
+button.graph-thumbnail { padding: 0; background: white; cursor: zoom-in; color: inherit; }
+.graph-thumbnail img { display: block; width: 100%; }
+.graph-thumbnail:hover { border-color: #0969da; }
+button { font: inherit; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0969da; outline-offset: 3px; }
+dialog {
+    position: fixed; inset: 0; margin: auto;
+    width: min(1600px, calc(100vw - 24px)); min-width: 0; max-width: calc(100vw - 24px);
+    height: fit-content; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+    overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 24px;
+    border: 1px solid #d1d9e0; border-radius: 12px; color: #1f2328; background: white;
+}
+dialog::backdrop { background: rgb(0 0 0 / 65%); }
+dialog header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+dialog h2 { flex: 1; min-width: 0; font-size: 20px; margin: 0; overflow-wrap: anywhere; word-break: break-word; border: 0; }
+dialog button { flex-shrink: 0; padding: 6px 14px; border: 1px solid #8c959f; border-radius: 6px; background: #f6f8fa; color: inherit; cursor: pointer; }
+.graph-viewport { width: 100%; min-width: 0; max-width: 100%; contain: inline-size; overflow-x: auto; overscroll-behavior-x: contain; margin: 16px 0; }
+.graph-viewport img { display: block; width: 100%; min-width: 800px; max-width: none; }
+.graph-scroll-hint { display: none; }
+dialog p { margin-bottom: 0; color: #57606a; }
+body:has(dialog[open]) { overflow: hidden; }
+@media (max-width: 760px) {
+    main { overflow-wrap: anywhere; }
+    .responsive-table { width: 100%; overflow: visible; border: 0; }
+    /* Keep real column headers available to assistive technology. */
+    .responsive-table thead {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .responsive-table tbody { display: block; }
+    .responsive-table tbody tr {
+        display: block; margin: 0 0 16px; padding: 8px 12px;
+        border: 1px solid #d1d9e0; border-radius: 8px; background: white;
+    }
+    .responsive-table td {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        align-items: baseline; gap: 12px; padding: 8px 0;
+        min-width: 0; max-width: none; border: 0; border-bottom: 1px solid #eff1f3;
+        text-align: left; font-variant-numeric: tabular-nums;
+    }
+    .responsive-table td:last-child { border-bottom: 0; }
+    .responsive-table .mobile-cell-label {
+        display: block; color: #57606a; font-size: 13px; font-weight: 600;
+    }
+    .responsive-table td:first-child, .responsive-table td.table-graph-cell { display: block; }
+    .responsive-table td:first-child { padding-bottom: 12px; }
+    .responsive-table td:first-child .mobile-cell-label,
+    .responsive-table .table-graph-cell .mobile-cell-label { margin-bottom: 6px; }
+    .responsive-table td .graph-thumbnail { width: 100%; max-width: 100%; box-sizing: border-box; }
+    .responsive-table .table-cell-value { overflow-wrap: anywhere; }
+}
+@media (max-width: 600px) {
+    body { padding: 16px; }
+    dialog { padding: 12px; }
+    dialog h2 { font-size: 16px; }
+    .graph-scroll-hint { display: block; }
+}

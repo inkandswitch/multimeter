@@ -1,0 +1,26 @@
+[package]
+name = "multimeter-publisher"
+version = "0.1.0"
+edition = "2021"
+description = "Posts benchmark results from multimeter's bench VM to pull requests"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+ammonia = "4"
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto", "use_pem"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+ureq = { version = "3", features = ["json"] }
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
