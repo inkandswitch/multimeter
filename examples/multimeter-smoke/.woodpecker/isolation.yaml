@@ -1,0 +1,19 @@
+# Isolation checks for the bench VM (multimeter's pipelines/isolation-check.sh).
+# Run twice on the default branch, once on another branch, then once more on
+# the default branch ("Run pipeline" with PIPELINE=isolation). Pull requests
+# (after approval) run it untrusted.
+when:
+  - event: manual
+    evaluate: 'PIPELINE == "isolation"'
+  - event: pull_request
+  # Pushes to the default branch are the trusted case (caches read-write).
+  - event: push
+    branch: ${CI_REPO_DEFAULT_BRANCH}
+
+skip_clone: true
+
+steps:
+  - name: isolation
+    image: multimeter
+    commands:
+      - multimeter-isolation-check

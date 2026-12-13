@@ -1,0 +1,21 @@
+# Automerge benchmark comparison (multimeter's pipelines/automerge-bench.sh),
+# posted by the publisher. Here it compares automerge/automerge's main with
+# itself; on a pull request the result appears as a comment on the PR, which
+# tests the publisher. "Run pipeline" with PIPELINE=bench, and optionally
+# BENCH_BASE, BENCH_HEAD (branch, tag or SHA of automerge/automerge), TIER,
+# FILTER.
+#
+# In Automerge's own repo the same step compares the PR with its target
+# branch.
+when:
+  - event: manual
+    evaluate: 'PIPELINE == "bench"'
+  - event: pull_request
+
+skip_clone: true
+
+steps:
+  - name: bench
+    image: multimeter
+    commands:
+      - multimeter-bench-automerge
