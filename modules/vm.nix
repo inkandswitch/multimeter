@@ -127,15 +127,27 @@ in {
 
         - `poll-in-jobs` (default): boot with the haltpoll driver and the
           menu governor (which, unlike haltpoll's, honours disabled
-          states); while a job runs, its steps disable every idle state but
+          states); while a job that measures runs (its pipeline sets
+          `MULTIMETER_MEASURE: "1"`), its steps disable every idle state but
           polling (the step shell), and the next job's fresh VM starts able
-          to sleep. Median |change| ~1.15%, ~5.5 false positives per round,
+          to sleep. Other jobs let the vCPUs sleep. Median |change| ~1.15%, ~5.5 false positives per round,
           ~161 s per round; CPU busy only during jobs.
         - `poll` (`idle=poll`): spin, never halt. ~1.3%, ~5.5, ~172 s; the
           VM keeps every CPU of the droplet at 100%, even between jobs.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
           then halt. 2.8–4.8%, 15–22, ~130 s.
         - `halt`: halt at once. ~3.7%, ~18.
+      '';
+    };
+
+    pollHousekeeping = mkOption {
+      type        = types.bool;
+      default     = true;
+      description = ''
+        With `idle = "poll-in-jobs"`: also poll on the housekeeping vCPUs.
+        They are pinned to the host's housekeeping cores, where Woodpecker,
+        Caddy and the publisher run; `false` leaves those cores to the host
+        during jobs.
       '';
     };
 
@@ -267,6 +279,8 @@ in {
           inherit (cfg) cpu;
           memoryMiB = cfg.vm.memoryMiB;
           idle      = cfg.vm.idle;
+          # vCPUs that poll during measuring jobs (vCPU i = host CPU i).
+          pollCpus  = if cfg.vm.pollHousekeeping then cfg.internal.allCpus else cfg.cpu.bench;
           secretDir = dirOf cfg.internal.agentToken;
           server    = "${hostIp}:${toString cfg.internal.grpcPort}";
           vcpu      = lib.length cpus;
