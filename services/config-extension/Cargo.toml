@@ -1,0 +1,18 @@
+[package]
+name = "multimeter-config-extension"
+version = "0.1.0"
+edition = "2021"
+description = "Serves multimeter's pipeline definitions to Woodpecker (config extension)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] } # steps run in the order written
+thiserror = "2"
+tiny_http = "0.12"
+yaml-rust2 = "0.10"
+
+[profile.release]
+lto = true
+codegen-units = 1
