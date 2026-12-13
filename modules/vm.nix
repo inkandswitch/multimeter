@@ -127,9 +127,11 @@ in {
           ~1.3% and ~5.5 false positives per round, as quiet as the bare
           host; benchmarks ~25% slower, consistently. But the VM keeps every
           CPU of the droplet at 100%, even between jobs.
-        - `poll-in-jobs`: boot with `haltpoll`, and poll while a job runs:
-          its steps disable every idle state but polling (the step shell),
-          and the next job's fresh VM starts sleeping again. Quiet during
+        - `poll-in-jobs`: boot with the haltpoll driver and the menu
+          governor (which, unlike haltpoll's, honours disabled states), and
+          poll while a job runs: its steps disable every idle state but
+          polling (the step shell), and the next job's fresh VM starts
+          sleeping again. Quiet during
           jobs like `poll`, idle between them like `haltpoll`.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
           then halt. An idle VM sleeps, but measured as noisy as `halt`:

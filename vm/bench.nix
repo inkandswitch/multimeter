@@ -20,10 +20,11 @@
   systemd.services."getty@tty1".enable         = false;
 
   # See multimeter.vm.idle. `force`: load even if the hypervisor doesn't
-  # advertise KVM's poll-control feature.
+  # advertise KVM's poll-control feature. poll-in-jobs needs the menu
+  # governor: the haltpoll governor ignores disabled idle states.
   boot.kernelParams = {
     poll           = [ "idle=poll" ];
-    poll-in-jobs   = [ "cpuidle_haltpoll.force=1" ];
+    poll-in-jobs   = [ "cpuidle_haltpoll.force=1" "cpuidle.governor=menu" ];
     haltpoll       = [ "cpuidle_haltpoll.force=1" ];
     halt           = [ ];
   }.${bench.idle};
