@@ -1,0 +1,26 @@
+# Hardware configuration for a DigitalOcean droplet.
+#
+# The DO platform module (digitalocean.nix) imports qemu-guest.nix and
+# sets up virtio + GRUB + serial console. This file adds any extra
+# kernel modules detected on the live hardware. fileSystems are managed
+# by disko (disk-config.nix).
+{ lib, ... }:
+{
+  boot.loader.grub = {
+    enable = true;
+    # digital-ocean-config.nix and disko both add /dev/vda, causing a
+    # "duplicated devices in mirroredBoots" error. Force a single entry.
+    devices = lib.mkForce [ "/dev/vda" ];
+  };
+
+  # Nested KVM for the benchmark microVM (milestone 3). The droplet's CPU
+  # exposes vmx with kvm_intel nested=Y (checked 2026-12-11).
+  boot.kernelModules = [ "kvm-intel" ];
+
+  boot.initrd.availableKernelModules = [
+    "ata_piix"
+    "uhci_hcd"
+    "virtio_blk"
+    "xen_blkfront"
+  ];
+}
