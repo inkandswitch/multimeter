@@ -32,10 +32,7 @@
 
     # Run the agent in the bench microVM (modules/vm.nix). Takes 5 GiB of
     # hugepages at boot: reboot once after enabling.
-    vm = {
-      enable = true;
-      idle = "poll-in-jobs";
-    };
+    vm.enable = true;
 
     # 100 GB disk: 60 GB for job workspaces and caches, ~40 GB for / and the
     # Nix store. Fixed at install.

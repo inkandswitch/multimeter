@@ -235,7 +235,7 @@ Run the `noise` pipeline (_Run pipeline_ with `PIPELINE=noise`; see `examples/mu
 
 ### The noise bar
 
-In the bench VM (`idle=poll`), Automerge `75aac8a`, fast tier, 10 rounds:
+In the bench VM (`poll`; `poll-in-jobs` measured the same), Automerge `75aac8a`, fast tier, 10 rounds:
 
 | | Per round (~50 benchmarks) |
 | --- | --- |
@@ -254,7 +254,7 @@ A typical benchmark's run-to-run difference is ~1–2%, and a few benchmarks are
 
 - vCPU _i_ is pinned to host CPU _i_, so the guest has the same housekeeping/bench split and the same `multimeter-build` / `multimeter-bench` helpers.
 - Guest memory (`multimeter.vm.memoryMiB`, default 5 GiB) is backed by hugepages reserved at boot.
-- Idle vCPUs (`multimeter.vm.idle`): `poll` (the default) spins instead of halting, because halting exits to the hypervisor and our VM is nested in DigitalOcean's: with `halt` the A/A noise is about 3× the bare host's, with `poll` it matches it. Benchmarks run about 25% slower, consistently, and the droplet's CPUs show 100% busy even between jobs. `haltpoll` spins briefly, then halts.
+- Idle vCPUs (`multimeter.vm.idle`): halting exits to the hypervisor, and our VM is nested in DigitalOcean's, so a halted vCPU wakes slowly and unevenly: with `halt` or `haltpoll` the A/A noise is about 3× the bare host's. With `poll-in-jobs` (the default) idle vCPUs spin while a job runs, which matches the bare host's noise, and the VM sleeps between jobs. Benchmarks run consistently ~20% slower than with halting vCPUs. `poll` spins always, keeping the droplet's CPUs at 100%.
 - The guest boots from its own read-only store image with a tmpfs root. From the host it gets the agent token (read-only), the build caches, the job's results directory (a host tmpfs, collected for the publisher after every job) and a scratch disk for workspaces and pull requests' overlays (`multimeter.vm.scratchMiB`, recreated empty before every boot).
 - The agent runs one job and powers the guest off; `microvm@bench` boots a fresh one.
 - Network: a tap to the host, no NAT and no DNS. The guest may reach Woodpecker's gRPC port and the egress proxy (an allowlist of hosts) and nothing else.

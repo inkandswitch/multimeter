@@ -117,26 +117,25 @@ in {
 
     idle = mkOption {
       type        = types.enum [ "poll" "poll-in-jobs" "haltpoll" "halt" ];
-      default     = "poll";
+      default     = "poll-in-jobs";
       description = ''
         What an idle guest vCPU does. Halting exits to the (nested)
         hypervisor, and waking from there is slow and jittery.
 
-        - `poll` (`idle=poll`): spin, never halt. Measured on the
-          DigitalOcean droplet (A/A, Automerge fast tier): median |change|
-          ~1.3% and ~5.5 false positives per round, as quiet as the bare
-          host; benchmarks ~25% slower, consistently. But the VM keeps every
-          CPU of the droplet at 100%, even between jobs.
-        - `poll-in-jobs`: boot with the haltpoll driver and the menu
-          governor (which, unlike haltpoll's, honours disabled states), and
-          poll while a job runs: its steps disable every idle state but
-          polling (the step shell), and the next job's fresh VM starts
-          sleeping again. Quiet during
-          jobs like `poll`, idle between them like `haltpoll`.
+        Measured on the DigitalOcean droplet (A/A, Automerge fast tier, 10
+        rounds of ~50 benchmarks):
+
+        - `poll-in-jobs` (default): boot with the haltpoll driver and the
+          menu governor (which, unlike haltpoll's, honours disabled
+          states); while a job runs, its steps disable every idle state but
+          polling (the step shell), and the next job's fresh VM starts able
+          to sleep. Median |change| ~1.2%, ~5.3 false positives per round,
+          ~162 s per round; CPU busy only during jobs.
+        - `poll` (`idle=poll`): spin, never halt. ~1.3%, ~5.5, ~172 s; the
+          VM keeps every CPU of the droplet at 100%, even between jobs.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
-          then halt. An idle VM sleeps, but measured as noisy as `halt`:
-          median |change| 2.8–4.8%, 15–22 false positives per round.
-        - `halt`: halt at once. ~3.7% median |change|, ~18 false positives.
+          then halt. 2.8–4.8%, 15–22, ~130 s.
+        - `halt`: halt at once. ~3.7%, ~18.
       '';
     };
 
