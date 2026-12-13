@@ -1,0 +1,20 @@
+# Steps start on the housekeeping core and can move a command onto every core
+# (build) or onto the bench cores (measure).
+when:
+  - event: push
+    branch: ${CI_REPO_DEFAULT_BRANCH}
+
+steps:
+  - name: where
+    image: multimeter
+    commands:
+      - id
+      - nproc
+      - grep Cpus_allowed_list /proc/self/status
+      - echo "nohz_full $(cat /sys/devices/system/cpu/nohz_full)"
+
+  - name: pinned
+    image: multimeter
+    commands:
+      - multimeter-build grep Cpus_allowed_list /proc/self/status
+      - multimeter-bench grep Cpus_allowed_list /proc/self/status
