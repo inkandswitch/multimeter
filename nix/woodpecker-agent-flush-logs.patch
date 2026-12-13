@@ -1,0 +1,86 @@
+--- a/agent/rpc/client_grpc.go
++++ b/agent/rpc/client_grpc.go
+@@ -56,6 +56,8 @@
+ 	client proto.WoodpeckerClient
+ 	conn   *grpc.ClientConn
+ 	logs   chan *proto.LogEntry
++	// flush asks processLogs to send everything queued now (see FlushLogs).
++	flush chan chan struct{}
+ 	// connectionRetryTimeout is the maximum time to wait for a connection to be
+ 	// restored before the agent gives up and exits. Zero means infinite.
+ 	// Maps directly onto backoff.WithMaxElapsedTime.
+@@ -77,6 +79,7 @@
+ 	}
+ 
+ 	client.logs = make(chan *proto.LogEntry, client.logEntryBufferSize) // max memory use: buffer count * 1 MiB
++	client.flush = make(chan chan struct{})
+ 
+ 	go client.processLogs(ctx)
+ 	return client
+@@ -413,10 +416,44 @@
+ 
+ 		case <-ticker.C:
+ 			send()
++
++		case done := <-c.flush:
++			for drained := false; !drained; {
++				select {
++				case entry, ok := <-c.logs:
++					if !ok {
++						drained = true
++						break
++					}
++					entries = append(entries, entry)
++					bytes += grpc_proto.Size(entry)
++				default:
++					drained = true
++				}
++			}
++			send()
++			close(done)
+ 		}
+ 	}
+ }
+ 
++// FlushLogs sends every queued log entry now and waits until it has been
++// sent, or until timeout. Call it before the process exits: otherwise the
++// entries queued since the last periodic flush are lost.
++func (c *client) FlushLogs(timeout time.Duration) {
++	deadline := time.After(timeout)
++	done := make(chan struct{})
++	select {
++	case c.flush <- done:
++	case <-deadline:
++		return
++	}
++	select {
++	case <-done:
++	case <-deadline:
++	}
++}
++
+ func (c *client) sendLogs(ctx context.Context, entries []*proto.LogEntry) error {
+ 	req := &proto.LogRequest{LogEntries: entries}
+ 
+--- a/cmd/agent/core/agent.go
++++ b/cmd/agent/core/agent.go
+@@ -285,6 +285,9 @@
+ 					}
+ 					if singleWorkflow {
+ 						log.Error().Err(err).Msg("runner done with error")
++						if f, ok := client.(interface{ FlushLogs(time.Duration) }); ok {
++							f.FlushLogs(30 * time.Second)
++						}
+ 						ctxCancel(nil)
+ 						return nil
+ 					}
+@@ -304,6 +307,9 @@
+ 
+ 				if singleWorkflow {
+ 					log.Info().Msg("shutdown single workflow runner")
++					if f, ok := client.(interface{ FlushLogs(time.Duration) }); ok {
++						f.FlushLogs(30 * time.Second)
++					}
+ 					ctxCancel(nil)
+ 					return nil
+ 				}
