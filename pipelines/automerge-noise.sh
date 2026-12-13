@@ -1,4 +1,4 @@
-# A/A noise baseline for Automerge's benchmark battery (milestone 2).
+# A/A noise baseline for Automerge's benchmark battery.
 #
 # Builds benchmark-battery once at AUTOMERGE_REF, then for each round runs it
 # twice ("base" and "head") on the bench cores and compares the pair with the

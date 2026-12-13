@@ -1,4 +1,4 @@
-# Isolation check for the bench VM (milestone 4). Run as a pipeline step
+# Isolation check for the bench VM. Run as a pipeline step
 # (`image: multimeter`); prints PASS/FAIL per guarantee and exits non-zero if
 # any FAIL.
 #

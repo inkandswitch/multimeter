@@ -75,7 +75,7 @@ in {
       "github-secret:${config.sops.secrets."woodpecker/github-secret".path}"
     ];
 
-    # Milestones 1–2: the agent runs on the host. vm.nix turns this off and
+    # Without the VM the agent runs on the host. vm.nix turns this off and
     # runs the same agent inside the microVM instead.
     multimeter.agent = {
       enable     = lib.mkDefault (!cfg.vm.enable);

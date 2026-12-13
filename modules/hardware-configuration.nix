@@ -13,8 +13,8 @@
     devices = lib.mkForce [ "/dev/vda" ];
   };
 
-  # Nested KVM for the benchmark microVM (milestone 3). The droplet's CPU
-  # exposes vmx with kvm_intel nested=Y (checked 2026-12-11).
+  # Nested KVM for the benchmark microVM. The droplet's CPU exposes vmx
+  # with kvm_intel nested=Y.
   boot.kernelModules = [ "kvm-intel" ];
 
   boot.initrd.availableKernelModules = [

@@ -1,4 +1,4 @@
-# The bench microVM (milestone 3): cloud-hypervisor via microvm.nix.
+# The bench microVM: cloud-hypervisor via microvm.nix.
 #
 #   host (housekeeping core 0)                 guest `bench` (vm/bench.nix)
 #   ────────────────────────────               ──────────────────────────────

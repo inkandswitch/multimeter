@@ -16,5 +16,6 @@ them against its rules before Woodpecker sees them
   `CI_REPO_DEFAULT_BRANCH`, `CI_REPO_NAME`, `CI_REPO_OWNER`. Elsewhere `$` is
   passed through to the shell unchanged.
 
-`multimeter-smoke/` holds the pipelines for `expede/multimeter-smoke`; copy its
-`.woodpecker/` into that repo.
+`multimeter-smoke/` holds the pipelines for `expede/multimeter-smoke`, and
+`automerge/` those for `automerge/automerge`; copy a directory's
+`.woodpecker/` into its repo.

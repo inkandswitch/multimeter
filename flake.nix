@@ -12,7 +12,7 @@
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    # The bench microVM (cloud-hypervisor), from milestone 3.
+    # The bench microVM (cloud-hypervisor).
     microvm.url = "github:microvm-nix/microvm.nix";
     microvm.inputs.nixpkgs.follows = "nixpkgs";
 

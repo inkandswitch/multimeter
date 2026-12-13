@@ -1,7 +1,7 @@
 # The benchmark agent: Woodpecker's local backend, one workflow at a time.
 #
-# Used in two places: directly on the host (milestones 1–2, `multimeter.vm`
-# off) and inside the bench microVM (`vm/bench.nix`). Same definition, so a
+# Used in two places: directly on the host (`multimeter.vm` off) and inside
+# the bench microVM (`vm/bench.nix`). Same definition, so a
 # job sees the same tools, paths and pinning helpers in both.
 #
 # With `isolateSteps` (the VM), the agent runs as root and every step goes

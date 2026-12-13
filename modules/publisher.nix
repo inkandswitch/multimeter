@@ -1,4 +1,4 @@
-# The publisher (milestone 5): turns benchmark results into PR comments.
+# The publisher: turns benchmark results into PR comments.
 #
 #   bench VM (untrusted)                     host (trusted)
 #   job writes $MULTIMETER_RESULTS ──share──▶ results tmpfs (bounded)

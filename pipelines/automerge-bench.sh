@@ -1,4 +1,4 @@
-# Automerge benchmark comparison, as Autometer runs it (milestone 5).
+# Automerge benchmark comparison, as Autometer runs it.
 #
 # Builds benchmark-battery at a base and a head commit (separate target
 # directories: Cargo can mistake one revision's artifacts for the other's),
