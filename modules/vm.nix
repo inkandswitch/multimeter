@@ -129,8 +129,8 @@ in {
           menu governor (which, unlike haltpoll's, honours disabled
           states); while a job runs, its steps disable every idle state but
           polling (the step shell), and the next job's fresh VM starts able
-          to sleep. Median |change| ~1.2%, ~5.3 false positives per round,
-          ~162 s per round; CPU busy only during jobs.
+          to sleep. Median |change| ~1.15%, ~5.5 false positives per round,
+          ~161 s per round; CPU busy only during jobs.
         - `poll` (`idle=poll`): spin, never halt. ~1.3%, ~5.5, ~172 s; the
           VM keeps every CPU of the droplet at 100%, even between jobs.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
