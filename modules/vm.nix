@@ -147,7 +147,8 @@ in {
         With `idle = "poll-in-jobs"`: also poll on the housekeeping vCPUs.
         They are pinned to the host's housekeeping cores, where Woodpecker,
         Caddy and the publisher run; `false` leaves those cores to the host
-        during jobs.
+        during jobs. Measured once (smoke #39): 6 of 10 rounds as quiet as
+        `true`, but 4 consecutive rounds ~15% apart; unresolved.
       '';
     };
 
