@@ -61,6 +61,15 @@ if [ "${1:-}" != --in-namespace ]; then
 fi
 shift
 
+# multimeter.vm.idle = "poll-in-jobs": while a job runs, idle vCPUs poll
+# instead of halting (halting through the nested hypervisor adds noise);
+# between jobs the next VM boots able to sleep again.
+if [ -e /etc/multimeter/poll-in-jobs ]; then
+  for state in /sys/devices/system/cpu/cpu[0-9]*/cpuidle/state[1-9]*/disable; do
+    if [ -w "$state" ]; then echo 1 > "$state"; fi
+  done
+fi
+
 if [ -n "${CI_WORKSPACE:-}" ]; then
   trusted=no
   case "${CI_PIPELINE_EVENT:-}" in

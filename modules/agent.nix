@@ -268,6 +268,10 @@ in {
         SystemCallFilter       = lib.mkForce [ ];
         ReadWritePaths         = [ lanesStore ];
 
+        # The step shell switches idle vCPUs to polling for the job
+        # (multimeter.vm.idle = "poll-in-jobs"): a write to /sys.
+        ProtectKernelTunables  = lib.mkForce false;
+
         # systemd installs this unit's seccomp filters late and, to do so,
         # drops CAP_SETUID from the process unless it is ambient
         # (src/core/exec-invoke.c, keep_seccomp_privileges). The step shell

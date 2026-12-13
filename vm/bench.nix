@@ -22,11 +22,14 @@
   # See multimeter.vm.idle. `force`: load even if the hypervisor doesn't
   # advertise KVM's poll-control feature.
   boot.kernelParams = {
-    poll     = [ "idle=poll" ];
-    haltpoll = [ "cpuidle_haltpoll.force=1" ];
-    halt     = [ ];
+    poll           = [ "idle=poll" ];
+    poll-in-jobs   = [ "cpuidle_haltpoll.force=1" ];
+    haltpoll       = [ "cpuidle_haltpoll.force=1" ];
+    halt           = [ ];
   }.${bench.idle};
-  boot.kernelModules = lib.optional (bench.idle == "haltpoll") "cpuidle-haltpoll";
+  boot.kernelModules = lib.optional (lib.elem bench.idle [ "haltpoll" "poll-in-jobs" ]) "cpuidle-haltpoll";
+  # Read by the step shell (from Nix, so no job can change it).
+  environment.etc."multimeter/poll-in-jobs" = lib.mkIf (bench.idle == "poll-in-jobs") { text = ""; };
   system.stateVersion  = "26.11";
 
   microvm = {

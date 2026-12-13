@@ -34,7 +34,7 @@
     # hugepages at boot: reboot once after enabling.
     vm = {
       enable = true;
-      idle = "haltpoll";
+      idle = "poll-in-jobs";
     };
 
     # 100 GB disk: 60 GB for job workspaces and caches, ~40 GB for / and the

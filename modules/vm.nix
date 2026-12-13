@@ -116,7 +116,7 @@ in {
     enable = lib.mkEnableOption "the bench microVM (moves the agent off the host)";
 
     idle = mkOption {
-      type        = types.enum [ "poll" "haltpoll" "halt" ];
+      type        = types.enum [ "poll" "poll-in-jobs" "haltpoll" "halt" ];
       default     = "poll";
       description = ''
         What an idle guest vCPU does. Halting exits to the (nested)
@@ -127,8 +127,13 @@ in {
           ~1.3% and ~5.5 false positives per round, as quiet as the bare
           host; benchmarks ~25% slower, consistently. But the VM keeps every
           CPU of the droplet at 100%, even between jobs.
+        - `poll-in-jobs`: boot with `haltpoll`, and poll while a job runs:
+          its steps disable every idle state but polling (the step shell),
+          and the next job's fresh VM starts sleeping again. Quiet during
+          jobs like `poll`, idle between them like `haltpoll`.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
-          then halt. Short waits never leave the guest; an idle VM sleeps.
+          then halt. An idle VM sleeps, but measured as noisy as `halt`:
+          median |change| 2.8–4.8%, 15–22 false positives per round.
         - `halt`: halt at once. ~3.7% median |change|, ~18 false positives.
       '';
     };
