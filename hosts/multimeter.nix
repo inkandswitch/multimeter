@@ -44,7 +44,7 @@
     # app), plus these logins.
     dashboard = {
       githubOrg   = "inkandswitch";
-      githubUsers = [ "expede" ];
+      githubUsers = [ "expede" "FintanH" ];
     };
 
     # Comments on PRs as github.com/apps/inkandswitch-multimeter; graphs and
