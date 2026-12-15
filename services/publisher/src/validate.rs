@@ -32,6 +32,7 @@ const ALLOWED: &[&str] = &[
     "before-report",
     "before.json",
     "benchmark.log",
+    "comparison-all.md",
     "comparison.json",
     "comparison.md",
     "report",

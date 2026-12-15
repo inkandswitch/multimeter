@@ -25,10 +25,14 @@ const PLAIN: &[&str] = &[
     "after.json",
     "before.json",
     "benchmark.log",
+    "comparison-all.md",
     "comparison.json",
     "comparison.md",
     "result.json",
 ];
+
+/// Every benchmark, noise included (optional: older pipelines don't write it).
+const COMPARISON_ALL: &str = "comparison-all.md";
 
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 
@@ -115,7 +119,13 @@ fn starts_with(path: &Path, magic: &[u8]) -> io::Result<bool> {
 }
 
 fn write_report(results: &Path, assets: &Path, header: &Header<'_>) -> io::Result<()> {
-    let comparison = fs::read_to_string(results.join("comparison.md"))?;
+    // From the staged copy: `stage` copied it only if it was a regular file.
+    let all = assets.join(COMPARISON_ALL);
+    let comparison = if all.is_file() {
+        fs::read_to_string(all)?
+    } else {
+        fs::read_to_string(results.join("comparison.md"))?
+    };
     let markdown = format!(
         "# {}\n\nBase: `{}`  Head: `{}`\n\n{comparison}",
         header.title,
@@ -229,7 +239,7 @@ fn escape(text: &str) -> String {
 }
 
 const CSP: &str = r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#;
-const DOWNLOADS: &str = r#"<p><a href="comparison.md">Comparison Markdown</a> · <a href="comparison.json">Comparison JSON</a> · <a href="before.json">Before measurements</a> · <a href="after.json">After measurements</a> · <a href="benchmark.log">Benchmark logs</a></p>"#;
+const DOWNLOADS: &str = r#"<p><a href="comparison-all.md">Comparison Markdown</a> · <a href="comparison.json">Comparison JSON</a> · <a href="before.json">Before measurements</a> · <a href="after.json">After measurements</a> · <a href="benchmark.log">Benchmark logs</a></p>"#;
 
 #[cfg(test)]
 mod tests {
@@ -266,5 +276,26 @@ mod tests {
         assert!(!html.contains("<script>alert"));
         assert!(html.contains(r#"<a href="series/x.png""#));
         assert!(html.contains("<title>T &lt;b&gt;</title>"));
+    }
+
+    #[test]
+    fn report_lists_every_benchmark_when_the_job_wrote_them() {
+        let commit = Commit::parse(&"a".repeat(40)).expect("40 hex digits");
+        let header = Header { title: "T", base: &commit, head: &commit };
+        let report = |files: &[(&str, &str)]| {
+            let results = tempfile::tempdir().unwrap();
+            let assets = tempfile::tempdir().unwrap();
+            for (name, text) in files {
+                fs::write(results.path().join(name), text).unwrap();
+            }
+            stage(results.path(), assets.path(), Some(&header)).unwrap();
+            fs::read_to_string(assets.path().join(REPORT)).unwrap()
+        };
+
+        let both = report(&[("comparison.md", "beyond-noise-only"), ("comparison-all.md", "every-benchmark")]);
+        assert!(both.contains("every-benchmark") && !both.contains("beyond-noise-only"));
+
+        let old = report(&[("comparison.md", "beyond-noise-only")]);
+        assert!(old.contains("beyond-noise-only"));
     }
 }

@@ -167,10 +167,15 @@ done
 
 stage="compare"
 mkdir -p "$results/report"
-"$bins/head" compare "$results/before.json" "$results/after.json" \
-  --format markdown --report-dir "$results/report" > "$results/comparison.md" 2>> "$log"
-"$bins/head" compare "$results/before.json" "$results/after.json" \
-  --format json > "$results/comparison.json" 2>> "$log"
+{
+  "$bins/head" compare "$results/before.json" "$results/after.json" \
+    --format markdown --report-dir "$results/report" > "$results/comparison.md"
+  # The report page lists every benchmark; the comment only those beyond noise.
+  "$bins/head" compare "$results/before.json" "$results/after.json" --show-all \
+    --format markdown --report-dir "$results/report" > "$results/comparison-all.md"
+  "$bins/head" compare "$results/before.json" "$results/after.json" \
+    --format json > "$results/comparison.json"
+} 2>> "$log"
 
 if [ "$nightly" = yes ]; then
   stage="store"
