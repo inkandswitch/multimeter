@@ -127,15 +127,28 @@ in {
 
         - `poll-in-jobs` (default): boot with the haltpoll driver and the
           menu governor (which, unlike haltpoll's, honours disabled
-          states); while a job runs, its steps disable every idle state but
+          states); while a job that measures runs (its pipeline sets
+          `MULTIMETER_MEASURE: "1"`), its steps disable every idle state but
           polling (the step shell), and the next job's fresh VM starts able
-          to sleep. Median |change| ~1.15%, ~5.5 false positives per round,
+          to sleep. Other jobs let the vCPUs sleep. Median |change| ~1.15%, ~5.5 false positives per round,
           ~161 s per round; CPU busy only during jobs.
         - `poll` (`idle=poll`): spin, never halt. ~1.3%, ~5.5, ~172 s; the
           VM keeps every CPU of the droplet at 100%, even between jobs.
         - `haltpoll` (cpuidle-haltpoll): spin briefly (adaptive, ~200 µs),
           then halt. 2.8–4.8%, 15–22, ~130 s.
         - `halt`: halt at once. ~3.7%, ~18.
+      '';
+    };
+
+    pollHousekeeping = mkOption {
+      type        = types.bool;
+      default     = true;
+      description = ''
+        With `idle = "poll-in-jobs"`: also poll on the housekeeping vCPUs.
+        They are pinned to the host's housekeeping cores, where Woodpecker,
+        Caddy and the publisher run; `false` leaves those cores to the host
+        during jobs. Measured once (smoke #39): 6 of 10 rounds as quiet as
+        `true`, but 4 consecutive rounds ~15% apart; unresolved.
       '';
     };
 
@@ -267,6 +280,8 @@ in {
           inherit (cfg) cpu;
           memoryMiB = cfg.vm.memoryMiB;
           idle      = cfg.vm.idle;
+          # vCPUs that poll during measuring jobs (vCPU i = host CPU i).
+          pollCpus  = if cfg.vm.pollHousekeeping then cfg.internal.allCpus else cfg.cpu.bench;
           secretDir = dirOf cfg.internal.agentToken;
           server    = "${hostIp}:${toString cfg.internal.grpcPort}";
           vcpu      = lib.length cpus;
@@ -293,6 +308,39 @@ in {
           # `$$`: a literal `$` for the shell (systemd expands `$VAR` itself).
           "${pkgs.runtimeShell} -c '[ -z \"$$MAINPID\" ] || exec /var/lib/microvms/%i/booted/bin/microvm-shutdown'"
         ];
+      };
+
+      # Boot a deployed image without cutting a job short (`deploy` starts
+      # this). After a job the next VM boots `current` anyway, so only an
+      # idle VM needs restarting: hold the queue, check again, restart.
+      systemd.services.multimeter-vm-refresh = {
+        description = "Restart the bench VM on the deployed image, if no job runs";
+        path = [ pkgs.curl pkgs.jq pkgs.systemd ];
+        serviceConfig = {
+          Type = "oneshot";
+          LoadCredential = [ "woodpecker-token:${config.sops.secrets."woodpecker/api-token".path}" ];
+        };
+        script = let
+          api = "http://127.0.0.1:${toString cfg.internal.woodpeckerPort}/api/queue";
+        in ''
+          set -euo pipefail
+          token="$(cat "$CREDENTIALS_DIRECTORY/woodpecker-token")"
+          queue() { curl -sf -H "Authorization: Bearer $token" "$@"; }
+          running() { queue ${api}/info | jq -e '.stats.running_count'; }
+
+          if [ "$(running)" -gt 0 ]; then
+            echo "a job is running; the VM after it boots the deployed image"
+            exit 0
+          fi
+          queue -X POST ${api}/pause
+          trap 'queue -X POST ${api}/resume' EXIT
+          if [ "$(running)" -gt 0 ]; then
+            echo "a job started; the VM after it boots the deployed image"
+            exit 0
+          fi
+          systemctl restart microvm@bench.service
+          echo "bench VM restarted on the deployed image"
+        '';
       };
     })
   ];

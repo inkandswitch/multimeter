@@ -224,7 +224,7 @@ Manual runs: _Run pipeline_ with the variable `PIPELINE` set to the pipeline's n
 
 - A PR has no comment: `logs:publisher`. "no workflow on agent(s) … candidates" explains a job that couldn't be matched; "will retry" a network or service problem.
 - A step fails before running anything (exit 127): `journalctl -u microvm@bench | grep multimeter-step` has the step shell's reason.
-- The VM is stuck or should pick up a new image now: `sudo systemctl restart microvm@bench` when `job` shows nothing running.
+- A deploy keeps a running job's VM: the VM after the job boots the new image. `deploy` restarts an idle VM right away (`multimeter-vm-refresh`, which holds the queue while it does). Don't restart `microvm@bench` by hand while a job runs: that kills the job. For a stuck VM: `sudo systemctl restart microvm@bench`.
 - Maintenance (GC, store optimisation, fstrim) runs daily in a quiet hour, pausing Woodpecker's queue while it works: `systemctl list-timers multimeter-maintenance`.
 
 ## Measuring noise
@@ -254,7 +254,7 @@ A typical benchmark's run-to-run difference is ~1–2%, and a few benchmarks are
 
 - vCPU _i_ is pinned to host CPU _i_, so the guest has the same housekeeping/bench split and the same `multimeter-build` / `multimeter-bench` helpers.
 - Guest memory (`multimeter.vm.memoryMiB`, default 5 GiB) is backed by hugepages reserved at boot.
-- Idle vCPUs (`multimeter.vm.idle`): halting exits to the hypervisor, and our VM is nested in DigitalOcean's, so a halted vCPU wakes slowly and unevenly: with `halt` or `haltpoll` the A/A noise is about 3× the bare host's. With `poll-in-jobs` (the default) idle vCPUs spin while a job runs, which matches the bare host's noise, and the VM sleeps between jobs. Benchmarks run consistently ~20% slower than with halting vCPUs. `poll` spins always, keeping the droplet's CPUs at 100%.
+- Idle vCPUs (`multimeter.vm.idle`): halting exits to the hypervisor, and our VM is nested in DigitalOcean's, so a halted vCPU wakes slowly and unevenly: with `halt` or `haltpoll` the A/A noise is about 3× the bare host's. With `poll-in-jobs` (the default) idle vCPUs spin while a job that measures runs (its pipeline sets `MULTIMETER_MEASURE: "1"`), which matches the bare host's noise; other jobs, and the VM between jobs, sleep. `multimeter.vm.pollHousekeeping = false` leaves the housekeeping cores out. Benchmarks run consistently ~20% slower than with halting vCPUs. `poll` spins always, keeping the droplet's CPUs at 100%.
 - The guest boots from its own read-only store image with a tmpfs root. From the host it gets the agent token (read-only), the build caches, the job's results directory (a host tmpfs, collected for the publisher after every job) and a scratch disk for workspaces and pull requests' overlays (`multimeter.vm.scratchMiB`, recreated empty before every boot).
 - The agent runs one job and powers the guest off; `microvm@bench` boots a fresh one.
 - Network: a tap to the host, no NAT and no DNS. The guest may reach Woodpecker's gRPC port and the egress proxy (an allowlist of hosts) and nothing else.

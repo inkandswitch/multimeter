@@ -29,8 +29,8 @@
     halt           = [ ];
   }.${bench.idle};
   boot.kernelModules = lib.optional (lib.elem bench.idle [ "haltpoll" "poll-in-jobs" ]) "cpuidle-haltpoll";
-  # Read by the step shell (from Nix, so no job can change it).
-  environment.etc."multimeter/poll-in-jobs" = lib.mkIf (bench.idle == "poll-in-jobs") { text = ""; };
+  # Read by the step shell: the vCPUs that poll during measuring jobs.
+  environment.etc."multimeter/poll-in-jobs" = lib.mkIf (bench.idle == "poll-in-jobs") { text = bench.pollCpus; };
   system.stateVersion  = "26.11";
 
   microvm = {

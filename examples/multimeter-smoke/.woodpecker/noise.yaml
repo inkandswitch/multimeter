@@ -10,5 +10,7 @@ skip_clone: true
 steps:
   - name: noise
     image: multimeter
+    environment:
+      MULTIMETER_MEASURE: "1" # poll instead of halting while measuring
     commands:
       - multimeter-noise-automerge

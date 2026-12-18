@@ -57,7 +57,12 @@ pub fn values(after_json: &Path) -> io::Result<BTreeMap<String, Value>> {
         };
         match result {
             Result_::Sampled { name, unit, median } => put(name, unit, median),
-            Result_::Series { name, unit, summary } => put(name, unit, summary.total),
+            // The whole run: `ns/step` becomes `ns`.
+            Result_::Series { name, unit, summary } => {
+                let total = unit.split_once('/').map_or(unit.as_str(), |(per, _)| per).to_owned();
+                put(name, total, summary.total);
+            }
+
             Result_::Memory { name, peak_bytes, steady_bytes } => {
                 put(format!("{name} (peak)"), "bytes".into(), peak_bytes);
                 put(format!("{name} (steady)"), "bytes".into(), steady_bytes);
@@ -153,7 +158,7 @@ fn render(title: &str, nights: &[Night]) -> String {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {CSP}<title>{title}</title><style>{CSS}</style></head>
 <body><main><h1>{title}</h1>
-<p>One point per run; hover a point for its commit and date. Changes beyond ±{HIGHLIGHT_PERCENT}% (the noise bar) are highlighted. <a href="history.json">Data</a></p>
+<p>One point per run; hover a point for its commit and date. Series benchmarks show the total over all their steps. Changes beyond ±{HIGHLIGHT_PERCENT}% (the noise bar) are highlighted. <a href="history.json">Data</a></p>
 <h2>Recent runs</h2><ul>{recent}</ul>
 <h2>Benchmarks</h2>
 <table><thead><tr><th>benchmark</th><th>trend</th><th>latest</th><th>vs previous</th><th>vs 7 runs ago</th></tr></thead>
@@ -320,7 +325,7 @@ mod tests {
             &path,
             r#"{"results":[
               {"kind":"sampled","name":"a","unit":"ns","median":725,"group":"g"},
-              {"kind":"series","name":"b","unit":"ns","summary":{"total":1000},"points":[1]},
+              {"kind":"series","name":"b","unit":"ns/step","summary":{"total":1000},"points":[1]},
               {"kind":"memory","name":"c","peak_bytes":10,"steady_bytes":5},
               {"kind":"not_run","name":"d"}]}"#,
         )
@@ -328,6 +333,7 @@ mod tests {
         let v = values(&path).unwrap();
         assert_eq!(v["a"].value, 725);
         assert_eq!(v["b"].value, 1000);
+        assert_eq!(v["b"].unit, "ns");
         assert_eq!(v["c (peak)"].value, 10);
         assert!(!v.contains_key("d"));
     }
